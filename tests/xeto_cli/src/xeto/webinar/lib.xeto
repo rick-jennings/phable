@@ -4,8 +4,8 @@ pragma: Lib <
   depends: {
     { lib: "sys" }
     { lib: "ph" }
-    { lib: "ph.points" }
-    { lib: "ph.equips" }
+    { lib: "ph.elec" }
+    { lib: "ph.elec.x" }
   }
   org: {
     dis: "Project Haystack"

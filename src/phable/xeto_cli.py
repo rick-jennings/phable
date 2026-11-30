@@ -36,13 +36,12 @@ class XetoCLI:
         self._encoder = PH_CODECS[io_format].encoder
         self._decoder = PH_CODECS[io_format].decoder
 
-    def fits_explain(self, recs: list[dict[str, Any]], graph: bool = True) -> Grid:
-        """Analyze records against Xeto type specifications and return detailed
-        explanations.
+    def validate(self, recs: list[dict[str, Any]], graph: bool = True) -> Grid:
+        """Validate records against Xeto type specifications.
 
-        This method executes the Haxall `xeto fits` command to determine whether the
-        provided records conform to their declared Xeto types. It returns a detailed
-        explanation of type conformance, including any type mismatches or missing
+        This method executes the Haxall `xeto validate` command to determine whether
+        the provided records conform to their declared Xeto types. It returns a grid
+        of validation errors and warnings, including any type mismatches or missing
         required tags.
 
         **Example:**
@@ -59,7 +58,7 @@ class XetoCLI:
                 "spec": Ref("ph::Site"),
             }
         ]
-        result = cli.fits_explain(recs)
+        result = cli.validate(recs)
         ```
 
         Parameters:
@@ -67,11 +66,12 @@ class XetoCLI:
                 List of Haystack record dictionaries to analyze. Each record should
                 specify a Xeto type with a `spec` tag.
             graph:
-                If `True`, includes a detailed graph output showing the type hierarchy and
-                conformance details. Defaults to `True`.
+                If `True`, also checks the graph of query references between
+                records, such as an equip's required points. Defaults to `True`.
 
         Returns:
-            `Grid` explaining how each record fits (or fails to fit) its expected Xeto type specification.
+            `Grid` with one row per validation error or warning (columns `id`, `level`,
+            `slot`, `msg`). The grid has no rows when every record is valid.
         """
 
         with tempfile.NamedTemporaryFile(
@@ -98,10 +98,10 @@ def _exec_localhost_cmd(
     graph: bool,
     temp_file_path: str,
 ) -> str:
-    """Execute xeto fits command on localhost."""
+    """Execute xeto validate command on localhost."""
     cmd = [
         "xeto",
-        "fits",
+        "validate",
         temp_file_path,
         "-outFile",
         f"stdout.{io_format}",

@@ -29,7 +29,7 @@ Create a Xeto library called `webinar`:
 ```shell
 mkdir src && cd src
 mkdir xeto && cd xeto
-xeto init -dir . -noconfirm webinar
+xeto stub -dir . -yes webinar
 cd ../../
 ```
 
@@ -54,16 +54,16 @@ Replace the contents of `specs.xeto` with the below text to define Xeto specs fo
 ```xeto
 ElecSiteMeter : ElecMeter {
   siteMeter
-  subMeters: Query<of:ElecSubMeter, inverse:"webinar::ElecSubMeter.mySiteMeter">
+  submeters: Query<of:ElecSubmeter, inverse:"webinar::ElecSubmeter.mySiteMeter">
   points: {
     ElecAcTotalImportActiveDemandSensor
   }
 }
 
-ElecSubMeter : ElecMeter {
-  subMeter
-  subMeterOf: Ref
-  mySiteMeter: Query<of:ElecSiteMeter, via:"subMeterOf+">
+ElecSubmeter : ElecMeter {
+  submeter
+  submeterOf: Ref
+  mySiteMeter: Query<of:ElecSiteMeter, via:"submeterOf+">
   points: {
     ElecAcTotalImportActiveDemandSensor
   }
@@ -81,8 +81,8 @@ pragma: Lib <
   depends: {
     { lib: "sys" }
     { lib: "ph" }
-    { lib: "ph.points" }
-    { lib: "ph.equips" }
+    { lib: "ph.elec" }
+    { lib: "ph.elec.x" }
   }
   org: {
     dis: "Project Haystack"
@@ -103,10 +103,10 @@ xeto build -allIn .
 
 ## Create Python Validation Script
 
-Replace the contents of `hello.py` with the below Python code. This script creates Haystack instance data representing a site, one site meter with its demand point, and two submeters (each with its own demand point). The `subMeterOf` references establish the meter hierarchy, enabling applications to navigate these relationships. For example, applications can sum submeter demands or compare them against the site meter reading. The script validates this data structure against the Xeto specs we defined:
+Replace the contents of `hello.py` with the below Python code. This script creates Haystack instance data representing a site, one site meter with its demand point, and two submeters (each with its own demand point). The `submeterOf` references establish the meter hierarchy, enabling applications to navigate these relationships. For example, applications can sum submeter demands or compare them against the site meter reading. The script validates this data structure against the Xeto specs we defined:
 
 ```python
-from phable import Grid, Marker, Ref, XetoCLI
+from phable import Marker, Ref, XetoCLI
 
 
 def main():
@@ -124,7 +124,7 @@ def main():
         {
             "id": Ref("site-meter-point"),
             "point": Marker(),
-            "spec": Ref("ph.points::ElecAcTotalImportActiveDemandSensor"),
+            "spec": Ref("ph.elec.x::ElecAcTotalImportActiveDemandSensor"),
             "kind": "Number",
             "unit": "kW",
             "elec": Marker(),
@@ -132,24 +132,27 @@ def main():
             "total": Marker(),
             "import": Marker(),
             "active": Marker(),
+            "power": Marker(),
             "demand": Marker(),
             "sensor": Marker(),
             "equipRef": Ref("site-meter"),
+            "siteRef": Ref("site"),
+            "tz": "New_York",
         },
         {
             "id": Ref("submeter1"),
             "elec": Marker(),
             "meter": Marker(),
-            "subMeter": Marker(),
-            "subMeterOf": Ref("site-meter"),
+            "submeter": Marker(),
+            "submeterOf": Ref("site-meter"),
             "equip": Marker(),
-            "spec": Ref("webinar::ElecSubMeter"),
+            "spec": Ref("webinar::ElecSubmeter"),
             "siteRef": Ref("site"),
         },
         {
             "id": Ref("submeter1-point"),
             "point": Marker(),
-            "spec": Ref("ph.points::ElecAcTotalImportActiveDemandSensor"),
+            "spec": Ref("ph.elec.x::ElecAcTotalImportActiveDemandSensor"),
             "kind": "Number",
             "unit": "kW",
             "elec": Marker(),
@@ -157,24 +160,27 @@ def main():
             "total": Marker(),
             "import": Marker(),
             "active": Marker(),
+            "power": Marker(),
             "demand": Marker(),
             "sensor": Marker(),
             "equipRef": Ref("submeter1"),
+            "siteRef": Ref("site"),
+            "tz": "New_York",
         },
         {
             "id": Ref("submeter2"),
             "elec": Marker(),
             "meter": Marker(),
-            "subMeter": Marker(),
-            "subMeterOf": Ref("site-meter"),
+            "submeter": Marker(),
+            "submeterOf": Ref("site-meter"),
             "equip": Marker(),
-            "spec": Ref("webinar::ElecSubMeter"),
+            "spec": Ref("webinar::ElecSubmeter"),
             "siteRef": Ref("site"),
         },
         {
             "id": Ref("submeter2-point"),
             "point": Marker(),
-            "spec": Ref("ph.points::ElecAcTotalImportActiveDemandSensor"),
+            "spec": Ref("ph.elec.x::ElecAcTotalImportActiveDemandSensor"),
             "kind": "Number",
             "unit": "kW",
             "elec": Marker(),
@@ -182,24 +188,22 @@ def main():
             "total": Marker(),
             "import": Marker(),
             "active": Marker(),
+            "power": Marker(),
             "demand": Marker(),
             "sensor": Marker(),
             "equipRef": Ref("submeter2"),
+            "siteRef": Ref("site"),
+            "tz": "New_York",
         },
     ]
 
     xeto_cli = XetoCLI()
-    recs_fit = xeto_cli.fits_explain(recs)
+    result = xeto_cli.validate(recs)
 
-    try:
-        assert recs_fit == Grid(
-            {"ver": "3.0"},
-            [{"name": "id"}, {"name": "msg"}],
-            [],
-        )
+    if len(result.rows) == 0:
         print("Validation passed!!!")
-    except Exception:
-        print(f"Validation failed for the following reasons:\n{recs_fit.rows}")
+    else:
+        print(f"Validation failed for the following reasons:\n{result.rows}")
 
 
 if __name__ == "__main__":
@@ -218,4 +222,9 @@ uv run hello.py
 
 ### Test Failure Cases
 
-To verify the validation is working correctly, modify the `recs` to fail validation, run the script again, and verify "Validation failed" is shown in the terminal.
+To verify the validation is working correctly, modify the `recs` to fail validation, run the script again, and verify "Validation failed" is shown in the terminal. For example:
+
+- Remove the `"demand"` tag from the site meter's demand point (the record with `"id": Ref("site-meter-point")`). The point no longer fits its spec, so it is reported with `Missing required slot 'demand'`.
+- Remove the site meter's demand point record entirely. The site meter is now missing its required point, so it is reported with `Missing required Point: ph.elec.x::ElecAcTotalImportActiveDemandSensor`.
+
+Each row in the result identifies the record (`id`), whether it is an error or a warning (`level`), the slot involved (`slot`), and a description of the problem (`msg`).

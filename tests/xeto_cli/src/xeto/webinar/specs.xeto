@@ -1,15 +1,15 @@
 ElecSiteMeter : ElecMeter {
   siteMeter
-  subMeters: Query<of:ElecSubMeter, inverse:"webinar::ElecSubMeter.mySiteMeter">
+  submeters: Query<of:ElecSubmeter, inverse:"webinar::ElecSubmeter.mySiteMeter">
   points: {
     ElecAcTotalImportActiveDemandSensor
   }
 }
 
-ElecSubMeter : ElecMeter {
-  subMeter
-  subMeterOf: Ref
-  mySiteMeter: Query<of:ElecSiteMeter, via:"subMeterOf+">
+ElecSubmeter : ElecMeter {
+  submeter
+  submeterOf: Ref
+  mySiteMeter: Query<of:ElecSiteMeter, via:"submeterOf+">
   points: {
     ElecAcTotalImportActiveDemandSensor
   }
