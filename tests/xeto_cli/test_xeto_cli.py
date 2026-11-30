@@ -250,3 +250,62 @@ def test_validate(
     recs: list[dict[str, Any]], expected: Grid, xeto_cli: XetoCLI
 ) -> None:
     assert xeto_cli.validate(recs) == expected
+
+
+def _elec_demand_point(quantity: str, unit: str) -> dict[str, Any]:
+    return {
+        "id": Ref(f"{quantity}-demand-point"),
+        "point": Marker(),
+        "spec": Ref(
+            f"ph.elec.x::ElecAcTotalImport{quantity.capitalize()}DemandSensor"
+        ),
+        "kind": "Number",
+        "unit": unit,
+        "elec": Marker(),
+        "ac": Marker(),
+        "total": Marker(),
+        "import": Marker(),
+        quantity: Marker(),
+        "power": Marker(),
+        "demand": Marker(),
+        "sensor": Marker(),
+        "siteRef": Ref("site"),
+        "tz": "New_York",
+    }
+
+
+# ph.elec 5.0.0 bug: apparent and reactive sensors carry {elec, power, <quantity>},
+# which matches both ElecPower and ApparentPower/ReactivePower. These are siblings
+# under the single-select ph::Quantity choice, so validation reports a conflict.
+# Active power is clean because ActivePower is a subtype of ElecPower.
+# Remove the xfail markers once a fixed ph.elec ships.
+QUANTITY_CONFLICT_BUG = (
+    "ph.elec 5.0.0: Conflicting choice 'ph::Quantity' for apparent/reactive sensors"
+)
+
+
+@pytest.mark.parametrize(
+    "quantity,unit",
+    [
+        ("active", "kW"),
+        pytest.param(
+            "apparent",
+            "kVA",
+            marks=pytest.mark.xfail(
+                strict=True, raises=AssertionError, reason=QUANTITY_CONFLICT_BUG
+            ),
+        ),
+        pytest.param(
+            "reactive",
+            "kVAR",
+            marks=pytest.mark.xfail(
+                strict=True, raises=AssertionError, reason=QUANTITY_CONFLICT_BUG
+            ),
+        ),
+    ],
+)
+def test_validate_elec_demand_point_quantity(
+    quantity: str, unit: str, xeto_cli: XetoCLI
+) -> None:
+    recs = [SITE, _elec_demand_point(quantity, unit)]
+    assert xeto_cli.validate(recs, graph=False) == Grid({"ver": "3.0"}, COLS, [])
