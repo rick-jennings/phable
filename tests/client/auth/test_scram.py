@@ -1,11 +1,12 @@
 from email.message import Message
-from unittest.mock import patch
+from unittest.mock import PropertyMock, patch
 
 import pytest
 
 from phable.client.auth.scram import (
     ScramScheme,
     ScramServerResponseParsingError,
+    ScramServerSignatureNotEqualError,
     _from_base64,
     _redact_auth_token,
     _to_base64,
@@ -103,6 +104,46 @@ def test__first_call_raises_on_non_challenge_response():
             scram._first_call()
 
     assert "HTTP 502" in e.value.help_msg
+
+
+_EXPECTED_SIGNATURE = _to_base64("expected-signature")
+
+
+def _run_final_call(server_signature: str) -> ScramScheme:
+    scram = _make_scram()
+    scram._handshake_token = "aabbcc"
+    data = _to_base64(f"v={server_signature}")
+    res = _make_res(200, {"Authentication-Info": f"authToken=tok123, data={data}"})
+
+    with (
+        patch.object(
+            ScramScheme,
+            "_server_signature",
+            new_callable=PropertyMock,
+            return_value=_EXPECTED_SIGNATURE,
+        ),
+        patch.object(ScramScheme, "_client_final_message", return_value="c2"),
+        patch.object(ScramScheme, "_ph_scram_get", return_value=res),
+    ):
+        scram._final_call()
+
+    return scram
+
+
+def test__final_call_accepts_matching_server_signature():
+    scram = _run_final_call(_EXPECTED_SIGNATURE)
+
+    assert scram._auth_token == "tok123"
+
+
+def test__final_call_raises_on_mismatched_server_signature():
+    with pytest.raises(ScramServerSignatureNotEqualError):
+        _run_final_call(_to_base64("wrong-signature"))
+
+
+def test__final_call_raises_on_non_ascii_server_signature():
+    with pytest.raises(ScramServerSignatureNotEqualError):
+        _run_final_call("sïgnature")
 
 
 def test__redact_auth_token():

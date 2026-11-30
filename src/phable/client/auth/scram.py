@@ -177,7 +177,10 @@ class ScramScheme:
                 _parsing_error_msg(self.uri, "Final", res)
             ) from e
 
-        if server_signature != self._server_signature:
+        if not hmac.compare_digest(
+            server_signature.encode("utf-8"),
+            self._server_signature.encode("utf-8"),
+        ):
             raise ScramServerSignatureNotEqualError(
                 "Raised when the ServerSignature value sent by the server "
                 "does not equal the ServerSignature computed by the client."
