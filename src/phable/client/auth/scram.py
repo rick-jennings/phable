@@ -15,7 +15,7 @@ from dataclasses import dataclass
 from email.message import Message
 from functools import cached_property
 from hashlib import pbkdf2_hmac
-from random import randbytes
+from secrets import token_bytes
 from typing import TYPE_CHECKING
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
@@ -119,7 +119,7 @@ class ScramScheme:
         """Defines and sends the "client-first-message" to the server and
         processes the server's response according to RFC5802."""
 
-        c_nonce = randbytes(self._client_nonce_bytes).hex()
+        c_nonce = token_bytes(self._client_nonce_bytes).hex()
         self._c1_bare = f"n={self.username},r={c_nonce}"
         c1_msg = self._gs2_header + self._c1_bare
 
