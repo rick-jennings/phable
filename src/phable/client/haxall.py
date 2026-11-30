@@ -92,7 +92,10 @@ class HaxallClient(HaystackClient):
         However if you wish to predefine the id of the records, you can specify an `id`
         column in the commit grid.
 
-        Commit access requires the API user to have admin permission.
+        Commit access requires the API user to have at least admin permission.
+        Committing through `eval()` with an Axon function may require different,
+        possibly less restrictive, permissions for the API user, depending on the
+        server's configuration.
 
         **Errors**
 
@@ -139,7 +142,10 @@ class HaxallClient(HaystackClient):
     ) -> Grid:
         """Updates one or more existing records within the database.
 
-        Commit access requires the API user to have admin permission.
+        Commit access requires the API user to have at least admin permission.
+        Committing through `eval()` with an Axon function may require different,
+        possibly less restrictive, permissions for the API user, depending on the
+        server's configuration.
 
         **Errors**
 
@@ -193,7 +199,10 @@ class HaxallClient(HaystackClient):
     ) -> Grid:
         """Removes one or more records from the database.
 
-        Commit access requires the API user to have admin permission.
+        Commit access requires the API user to have at least admin permission.
+        Committing through `eval()` with an Axon function may require different,
+        possibly less restrictive, permissions for the API user, depending on the
+        server's configuration.
 
         **Errors**
 
