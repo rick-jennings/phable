@@ -321,7 +321,7 @@ wheels = [
 
 [[package]]
 name = "phable"
-version = "0.1.29"
+version = "0.1.30"
 source = { editable = "." }
 
 [package.optional-dependencies]
