@@ -103,7 +103,7 @@ xeto build -allIn .
 
 ## Create Python Validation Script
 
-Replace the contents of `hello.py` with the below Python code. This script creates Haystack instance data representing a site, one site meter with its demand point, and two submeters (each with its own demand point). The `submeterOf` references establish the meter hierarchy, enabling applications to navigate these relationships. For example, applications can sum submeter demands or compare them against the site meter reading. The script validates this data structure against the Xeto specs we defined:
+Replace the contents of `main.py` with the below Python code. This script creates Haystack instance data representing a site, one site meter with its demand point, and two submeters (each with its own demand point). The `submeterOf` references establish the meter hierarchy, enabling applications to navigate these relationships. For example, applications can sum submeter demands or compare them against the site meter reading. The script validates this data structure against the Xeto specs we defined:
 
 ```python
 from phable import Marker, Ref, XetoCLI
@@ -217,7 +217,7 @@ if __name__ == "__main__":
 Run the Python script and verify "Validation passed!!!" is shown in the terminal:
 
 ```shell
-uv run hello.py
+uv run main.py
 ```
 
 ### Test Failure Cases
